@@ -1,0 +1,32 @@
+name: Refresh Samsung TV hosts
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: refresh-hosts
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Run validation tests
+        run: python3 -m unittest discover -s tests
+      - name: Refresh and validate upstream list
+        run: python3 scripts/refresh_hosts.py
+      - name: Commit and push changes
+        run: |
+          if git diff --quiet -- hosts; then
+            echo 'Already up to date'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add hosts
+          git commit -m 'Refresh Samsung TV hosts from StevenBlack'
+          git push origin HEAD:main
